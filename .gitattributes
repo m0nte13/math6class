@@ -1,0 +1,3 @@
+# Скрипты для Linux-сервера должны быть с LF-переводами строк, иначе bash выдаст ошибку $'\r'
+*.sh text eol=lf
+*.template text eol=lf

@@ -1,0 +1,26 @@
+# Окружение и секреты
+.env
+.venv/
+venv/
+
+# База данных и загрузки
+instance/
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Архив для загрузки на сервер
+math-site.tar.gz
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Редакторы и ОС
+.vscode/*
+!.vscode/launch.json
+.idea/
+Thumbs.db
+.DS_Store
