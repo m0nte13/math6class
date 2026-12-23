@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "macros.html" import sort_th, pager, grade_badge, status_badge, percent_bar with context %}
+{% block title %}Результаты{% endblock %}
+{% block main_class %}container container-wide{% endblock %}
+{% block content %}
+{% set a_ = request.args %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет учителя</p>
+    <h1>Результаты</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('teacher.results_export', fmt='xlsx', **a_.to_dict()) }}">⬇ Excel (.xlsx)</a>
+    <a class="btn btn-ghost" href="{{ url_for('teacher.results_export', fmt='csv', **a_.to_dict()) }}">⬇ CSV</a>
+  </div>
+</div>
+
+<form method="get" class="filters glass">
+  <label>Тест
+    <select name="test_id">
+      <option value="">Все тесты</option>
+      {% for t in tests %}<option value="{{ t.id }}" {{ 'selected' if a_.get('test_id') == t.id|string }}>{{ t.title }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Предмет
+    <select name="subject">
+      <option value="">Все</option>
+      {% for key, label in subjects.items() %}<option value="{{ key }}" {{ 'selected' if a_.get('subject') == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Класс <input type="text" name="class" value="{{ a_.get('class', '') }}" placeholder="9 или 9А" size="5"></label>
+  <label>Группа
+    <select name="group_id">
+      <option value="">Все</option>
+      {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if a_.get('group_id') == g.id|string }}>{{ g.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Никнейм <input type="search" name="nickname" value="{{ a_.get('nickname', '') }}" placeholder="поиск"></label>
+  <label>С <input type="date" name="date_from" value="{{ a_.get('date_from', '') }}"></label>
+  <label>По <input type="date" name="date_to" value="{{ a_.get('date_to', '') }}"></label>
+  <label>Статус
+    <select name="status">
+      <option value="done" {{ 'selected' if a_.get('status', 'done') == 'done' }}>Завершённые</option>
+      <option value="all" {{ 'selected' if a_.get('status') == 'all' }}>Все</option>
+      {% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if a_.get('status') == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <input type="hidden" name="dir" value="{{ direction }}">
+  <div class="filters-actions">
+    <button class="btn btn-glow btn-sm" type="submit">Применить</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.results') }}">Сбросить</a>
+  </div>
+</form>
+
+{% if pagination.items %}
+  <div class="glass table-wrap">
+    <table class="table table-results">
+      <thead>
+        <tr>
+          {{ sort_th('nickname', 'Никнейм', sort, direction) }}
+          {{ sort_th('class', 'Класс', sort, direction) }}
+          {{ sort_th('test', 'Тест', sort, direction) }}
+          {{ sort_th('score', 'Балл', sort, direction) }}
+          {{ sort_th('percent', '%', sort, direction) }}
+          <th>Оценка</th>
+          {{ sort_th('duration', 'Время', sort, direction) }}
+          {{ sort_th('date', 'Дата', sort, direction) }}
+          {{ sort_th('tabs', 'Уходы со вкладки', sort, direction) }}
+          <th>Статус</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in pagination.items %}
+          <tr>
+            <td data-label="Никнейм"><a href="{{ url_for('teacher.student_detail', user_id=a.user_id) }}">{{ a.user.nickname }}</a></td>
+            <td data-label="Класс">{{ a.user.school_class }}</td>
+            <td data-label="Тест">{{ a.test.title }}</td>
+            <td data-label="Балл">{{ a.score|num }} / {{ a.max_score|num }}</td>
+            <td data-label="%"><div class="cell-progress">{{ percent_bar(a.percent) }} <span>{{ a.percent|num }}%</span></div></td>
+            <td data-label="Оценка">{% if a.is_finished %}{{ grade_badge(a.percent) }}{% else %}—{% endif %}</td>
+            <td data-label="Время">{{ a.duration_seconds|duration }}</td>
+            <td data-label="Дата">{{ a.started_at|dt }}</td>
+            <td data-label="Уходы со вкладки"><span class="tabs-count {{ 'warn' if a.tab_switches >= 3 else '' }}">{{ a.tab_switches }}</span></td>
+            <td data-label="Статус">{{ status_badge(a) }}</td>
+            <td><a href="{{ url_for('teacher.attempt_detail', attempt_id=a.id) }}">Разбор</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(pagination) }}
+{% else %}
+  <div class="empty glass"><p>По выбранным фильтрам ничего не найдено.</p></div>
+{% endif %}
+{% endblock %}

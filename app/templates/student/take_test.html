@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import question_image with context %}
+{% block title %}{{ test.title }}{% endblock %}
+{% block body_class %}taking-test{% endblock %}
+{% block content %}
+{# Правильные ответы здесь не выводятся: только тексты вопросов и вариантов #}
+<div id="test-root"
+     data-save-url="{{ url_for('student.save', attempt_id=attempt.id) }}"
+     data-event-url="{{ url_for('student.event', attempt_id=attempt.id) }}"
+     data-remaining="{{ remaining if remaining is not none else '' }}">
+
+  <div class="test-bar glass glass-strong">
+    <div class="test-bar-title">
+      <strong class="math">{{ test.title }}</strong>
+      <span class="muted small"><span id="answered-count">{{ items|selectattr('answered')|list|length }}</span> из {{ items|length }} отвечено</span>
+    </div>
+    <div class="test-bar-right">
+      <span class="save-status muted small" id="save-status" aria-live="polite"></span>
+      {% if remaining is not none %}
+        <div class="timer" id="timer" role="timer" aria-live="off">--:--</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <nav class="q-nav" aria-label="Навигация по вопросам">
+    {% for item in items %}
+      <a href="#q{{ loop.index }}" class="q-dot {{ 'done' if item.answered }}" data-dot="{{ item.question.id }}">{{ loop.index }}</a>
+    {% endfor %}
+  </nav>
+
+  <form id="test-form" method="post" action="{{ url_for('student.submit', attempt_id=attempt.id) }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="auto" value="0">
+
+    {% for item in items %}
+      {% set q = item.question %}
+      <section class="question glass" id="q{{ loop.index }}" data-qid="{{ q.id }}" data-type="{{ q.type }}">
+        <input type="hidden" name="qids" value="{{ q.id }}">
+        <header class="q-head">
+          <span class="q-num">Вопрос {{ loop.index }}</span>
+          <span class="chip">{{ q.points|num }} балл.</span>
+        </header>
+        <div class="q-text math">{{ q.text }}</div>
+        {{ question_image(q) }}
+
+        {% if q.type == 'single' or q.type == 'multiple' %}
+          <p class="q-hint muted small">{{ 'Выберите один ответ' if q.type == 'single' else 'Выберите все верные ответы' }}</p>
+          <div class="options">
+            {% for o in item.options %}
+              {% set checked = (item.value == o.id) if q.type == 'single' else (item.value and o.id in item.value) %}
+              <label class="option">
+                <input type="{{ 'radio' if q.type == 'single' else 'checkbox' }}" name="q_{{ q.id }}" value="{{ o.id }}" {{ 'checked' if checked }}>
+                <span class="option-mark" aria-hidden="true"></span>
+                <span class="option-text math">{{ o.text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        {% elif q.type == 'numeric' %}
+          <label class="answer-input">
+            <span class="muted small">Ответ (число, можно через запятую)</span>
+            <input type="text" inputmode="decimal" name="q_{{ q.id }}" value="{{ item.value or '' }}" maxlength="50" placeholder="например, 2,5">
+          </label>
+        {% else %}
+          <label class="answer-input">
+            <span class="muted small">Ответ (слово или короткая фраза)</span>
+            <input type="text" name="q_{{ q.id }}" value="{{ item.value or '' }}" maxlength="200" placeholder="Ваш ответ">
+          </label>
+        {% endif %}
+      </section>
+    {% endfor %}
+
+    <div class="submit-row">
+      <button type="submit" class="btn btn-glow btn-lg" id="submit-btn">Сдать тест</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/test.js') }}" defer></script>
+{% endblock %}

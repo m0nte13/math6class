@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import subject_badge with context %}
+{% block title %}{{ test.title }}{% endblock %}
+{% block content %}
+<section class="center-card">
+  <div class="glass glass-strong card intro-card">
+    <div class="test-card-top">{{ subject_badge(test) }}</div>
+    <h1 class="math">{{ test.title }}</h1>
+    {% if test.description %}<p class="pre math">{{ test.description }}</p>{% endif %}
+
+    <dl class="facts-grid">
+      <div><dt>Вопросов</dt><dd>{{ test.questions|length }}</dd></div>
+      <div><dt>Максимум баллов</dt><dd>{{ test.max_score|num }}</dd></div>
+      <div><dt>Время</dt><dd>{{ (test.time_limit ~ ' мин') if test.time_limit else 'без ограничения' }}</dd></div>
+      <div><dt>Попытки</dt><dd>{{ used }}{% if test.max_attempts %} из {{ test.max_attempts }}{% else %} / ∞{% endif %}</dd></div>
+    </dl>
+
+    <ul class="rules">
+      {% if test.time_limit %}<li>Таймер запустится сразу после начала и не остановится, даже если закрыть страницу.</li>{% endif %}
+      <li>Ответы сохраняются автоматически, можно вернуться к тесту после обрыва связи.</li>
+      {% if test.time_limit %}<li>Когда время выйдет, тест сдастся сам.</li>{% endif %}
+      <li>Копирование заданий отключено. Уходы со страницы фиксируются для учителя.</li>
+    </ul>
+
+    {% if active %}
+      <a class="btn btn-accent btn-lg btn-block" href="{{ url_for('student.take', attempt_id=active.id) }}">Продолжить попытку</a>
+    {% elif reason %}
+      <p class="flash flash-warning">{{ reason }}</p>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('student.dashboard') }}">К списку тестов</a>
+    {% else %}
+      <form method="post" action="{{ url_for('student.start', test_id=test.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-glow btn-lg btn-block" type="submit">Начать тест</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

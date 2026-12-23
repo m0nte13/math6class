@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, post_button with context %}
+{% block title %}Группа {{ group.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.groups') }}">Группы</a> / {{ group.name }}</p>
+    <h1>{{ group.name }}</h1>
+  </div>
+  {{ post_button(url_for('teacher.group_delete', group_id=group.id), 'Удалить группу', 'btn btn-danger', confirm='Удалить группу «' ~ group.name ~ '»? Ученики останутся.') }}
+</div>
+
+<form method="post" class="glass card form-card" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="grid-2">
+    {{ field(form.name) }}
+    {{ field(form.description) }}
+  </div>
+
+  <fieldset>
+    <legend>Состав группы ({{ member_ids|length }})</legend>
+    <input type="search" class="member-filter" placeholder="Фильтр по никнейму или классу" data-filter-target="#member-list">
+    {% if students %}
+      <div class="member-list" id="member-list">
+        {% for s in students %}
+          <label class="check member" data-search="{{ s.nickname|lower }} {{ s.school_class|lower }}">
+            <input type="checkbox" name="members" value="{{ s.id }}" {{ 'checked' if s.id in member_ids }}>
+            <span>{{ s.nickname }} <span class="muted small">{{ s.school_class }}</span></span>
+          </label>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Учеников пока нет.</p>
+    {% endif %}
+  </fieldset>
+
+  {% if group.tests %}
+    <p class="muted small">Тесты группы: {% for t in group.tests %}<a href="{{ url_for('teacher.test_detail', test_id=t.id) }}">{{ t.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+  {% endif %}
+
+  <div class="form-actions">
+    <button class="btn btn-glow" type="submit">Сохранить</button>
+  </div>
+</form>
+{% endblock %}

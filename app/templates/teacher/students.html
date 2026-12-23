@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Ученики{% endblock %}
+{% block content %}
+{% set a_ = request.args %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет учителя</p>
+    <h1>Ученики <span class="muted">({{ students|length }})</span></h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('teacher.groups') }}">Группы</a>
+  </div>
+</div>
+
+<form method="get" class="filters glass">
+  <label>Класс
+    <select name="class">
+      <option value="">Все</option>
+      {% for c in classes %}<option value="{{ c }}" {{ 'selected' if a_.get('class') == c }}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Группа
+    <select name="group_id">
+      <option value="">Все</option>
+      {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if a_.get('group_id') == g.id|string }}>{{ g.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Никнейм <input type="search" name="nickname" value="{{ a_.get('nickname', '') }}" placeholder="поиск"></label>
+  <div class="filters-actions">
+    <button class="btn btn-glow btn-sm" type="submit">Найти</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.students') }}">Сбросить</a>
+  </div>
+</form>
+
+{% if students %}
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead><tr><th>Никнейм</th><th>Класс</th><th>Группы</th><th>Попыток</th><th>Последний вход</th><th>Создан</th><th></th></tr></thead>
+      <tbody>
+        {% for s in students %}
+          <tr>
+            <td data-label="Никнейм"><a href="{{ url_for('teacher.student_detail', user_id=s.id) }}"><strong>{{ s.nickname }}</strong></a></td>
+            <td data-label="Класс">{{ s.school_class }}</td>
+            <td data-label="Группы">{% for g in s.groups %}<span class="chip">{{ g.name }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+            <td data-label="Попыток">{{ counts.get(s.id, 0) }}</td>
+            <td data-label="Последний вход">{{ s.last_login_at|dt }}</td>
+            <td data-label="Создан">{{ s.created_at|dt('%d.%m.%Y') }}</td>
+            <td><a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.student_detail', user_id=s.id) }}">Управление</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty glass"><p>Ученики появятся здесь, когда заполнят форму перед тестами.</p></div>
+{% endif %}
+{% endblock %}

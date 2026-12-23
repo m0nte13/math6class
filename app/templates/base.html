@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ site.brand }}{% endblock %}{% if self.title() != site.brand %} — {{ site.brand }}{% endif %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  {# Шрифт и KaTeX лежат на нашем сервере: браузер ученика не обращается к зарубежным сервисам (152-ФЗ) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/manrope/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/katex/katex.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='vendor/katex/katex.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='vendor/katex/contrib/auto-render.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {# Декоративный фон: миллиметровка и мягкие сферы #}
+  <div class="bg-decor" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <header class="site-header">
+    <nav class="nav glass" aria-label="Основное меню">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="3.2"/><ellipse cx="16" cy="16" rx="13" ry="5.2" fill="none"/><ellipse cx="16" cy="16" rx="13" ry="5.2" fill="none" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5.2" fill="none" transform="rotate(120 16 16)"/></svg>
+        </span>
+        <span class="brand-text">{{ site.brand }}</span>
+      </a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav-menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <div class="nav-menu" id="nav-menu">
+        {% set ep = request.endpoint or '' %}
+        {% if current_user.is_authenticated and current_user.is_teacher %}
+          <a href="{{ url_for('teacher.dashboard') }}" class="{{ 'active' if ep == 'teacher.dashboard' }}">Обзор</a>
+          <a href="{{ url_for('teacher.tests') }}" class="{{ 'active' if ep.startswith('teacher.test') or ep.startswith('teacher.question') }}">Тесты</a>
+          <a href="{{ url_for('teacher.results') }}" class="{{ 'active' if ep in ('teacher.results', 'teacher.attempt_detail') }}">Результаты</a>
+          <a href="{{ url_for('teacher.students') }}" class="{{ 'active' if ep.startswith('teacher.student') }}">Ученики</a>
+          <a href="{{ url_for('teacher.groups') }}" class="{{ 'active' if ep.startswith('teacher.group') }}">Группы</a>
+          <a href="{{ url_for('teacher.logins') }}" class="{{ 'active' if ep == 'teacher.logins' }}">Журнал входов</a>
+        {% elif current_user.is_authenticated %}
+          <a href="{{ url_for('student.dashboard') }}" class="{{ 'active' if ep in ('student.dashboard', 'student.test_intro') }}">Мои тесты</a>
+          <a href="{{ url_for('student.history') }}" class="{{ 'active' if ep == 'student.history' }}">История</a>
+        {% endif %}
+
+        <div class="nav-actions">
+          {% if current_user.is_authenticated %}
+            <span class="nav-user" title="Вы вошли как {{ current_user.nickname }}">
+              {{ current_user.nickname }}{% if current_user.school_class %} · {{ current_user.school_class }}{% endif %}
+            </span>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
+            </form>
+          {% else %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login_teacher') }}">Для учителя</a>
+            <a class="btn btn-glow btn-sm" href="{{ url_for('main.index') }}">К тестам</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page {% block main_class %}container{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" aria-label="Закрыть">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-formula">$\nabla \cdot \vec E = \dfrac{\rho}{\varepsilon_0}$</span>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

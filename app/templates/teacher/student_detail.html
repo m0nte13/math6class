@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, post_button, grade_badge, status_badge with context %}
+{% block title %}{{ student.nickname }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.students') }}">Ученики</a> / профиль</p>
+    <h1>{{ student.nickname }} <span class="muted">· {{ student.school_class }}</span></h1>
+  </div>
+  <div class="head-actions">
+    {{ post_button(url_for('teacher.student_delete', user_id=student.id), 'Удалить ученика', 'btn btn-danger', confirm='Удалить ученика ' ~ student.nickname ~ ' и все его результаты? Это необратимо.') }}
+  </div>
+</div>
+
+<div class="grid-2 align-start">
+  <form method="post" class="glass card" novalidate>
+    {{ form.hidden_tag() }}
+    <h2 class="h-card">Класс и группы</h2>
+    {{ field(form.school_class) }}
+    <div class="field">
+      <span class="label">Группы</span>
+      {% if groups %}
+        <div class="checks">
+          {% for g in groups %}
+            <label class="check"><input type="checkbox" name="groups" value="{{ g.id }}" {{ 'checked' if g in student.groups }}> <span>{{ g.name }}</span></label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">Групп пока нет. <a href="{{ url_for('teacher.groups') }}">Создать группу</a></p>
+      {% endif %}
+    </div>
+    <button class="btn btn-glow" type="submit">Сохранить</button>
+  </form>
+
+  {% if not student.is_student_session %}<section class="glass card">
+    <h2 class="h-card">Последние входы</h2>
+    {% if logins %}
+      <ul class="log-list">
+        {% for l in logins %}
+          <li><span>{{ l.created_at|dt('%d.%m.%Y %H:%M:%S') }}</span>{% if l.success %}<span class="badge badge-ok">успех</span>{% else %}<span class="badge badge-bad">неудача</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Входов не было.</p>
+    {% endif %}
+    <p class="muted small">Аккаунт создан: {{ student.created_at|dt }}</p>
+  </section>{% endif %}
+</div>
+
+<h2 class="h-section">Попытки</h2>
+{% if attempts %}
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead><tr><th>Тест</th><th>Балл</th><th>%</th><th>Оценка</th><th>Время</th><th>Уходы</th><th>Дата</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+        {% for a in attempts %}
+          <tr>
+            <td data-label="Тест">{{ a.test.title }}</td>
+            <td data-label="Балл">{{ a.score|num }} / {{ a.max_score|num }}</td>
+            <td data-label="%">{{ a.percent|num }}%</td>
+            <td data-label="Оценка">{% if a.is_finished %}{{ grade_badge(a.percent) }}{% else %}—{% endif %}</td>
+            <td data-label="Время">{{ a.duration_seconds|duration }}</td>
+            <td data-label="Уходы">{{ a.tab_switches }}</td>
+            <td data-label="Дата">{{ a.started_at|dt }}</td>
+            <td data-label="Статус">{{ status_badge(a) }}</td>
+            <td><a href="{{ url_for('teacher.attempt_detail', attempt_id=a.id) }}">Разбор</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty glass"><p>Ученик ещё не проходил тесты.</p></div>
+{% endif %}
+{% endblock %}

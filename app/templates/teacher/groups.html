@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}Группы{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет учителя</p>
+    <h1>Группы</h1>
+  </div>
+</div>
+
+<div class="grid-2 align-start">
+  <section>
+    {% if groups %}
+      <div class="group-list">
+        {% for g in groups %}
+          <a class="group-card glass" href="{{ url_for('teacher.group_detail', group_id=g.id) }}">
+            <strong>{{ g.name }}</strong>
+            {% if g.description %}<span class="muted small">{{ g.description }}</span>{% endif %}
+            <span class="chip">{{ g.members|length }} учеников · {{ g.tests|length }} тестов</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty glass"><p>Групп пока нет. Группы удобны для мини-групп, олимпиадных кружков и сборных классов.</p></div>
+    {% endif %}
+  </section>
+
+  <form method="post" class="glass card" novalidate>
+    {{ form.hidden_tag() }}
+    <h2 class="h-card">Новая группа</h2>
+    {{ field(form.name, placeholder='например, ЕГЭ-2027') }}
+    {{ field(form.description) }}
+    <button class="btn btn-glow" type="submit">Создать</button>
+  </form>
+</div>
+{% endblock %}

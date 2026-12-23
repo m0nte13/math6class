@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "macros.html" import subject_badge, post_button with context %}
+{% block title %}Тесты{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Конструктор</p>
+    <h1>Тесты</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-glow" href="{{ url_for('teacher.test_new') }}">+ Новый тест</a>
+    {% if all_count %}
+      {{ post_button(url_for('teacher.tests_delete_all'), 'Удалить все тесты', 'btn btn-danger',
+                     confirm='Удалить ВСЕ тесты (' ~ all_count ~ ' шт.) навсегда? Вместе с ними удалятся все результаты учеников. Отменить это нельзя.') }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="tabs">
+  <a href="{{ url_for('teacher.tests') }}" class="{{ 'active' if not subject }}">Все</a>
+  <a href="{{ url_for('teacher.tests', subject='physics') }}" class="{{ 'active' if subject == 'physics' }}">Физика</a>
+  <a href="{{ url_for('teacher.tests', subject='math') }}" class="{{ 'active' if subject == 'math' }}">Математика</a>
+</div>
+
+{% if tests %}
+  <p class="hint">«Скрыть» — ученики перестанут видеть тест, результаты сохранятся. «Удалить» — тест и все его результаты удаляются навсегда.</p>
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead><tr><th>Название</th><th>Предмет</th><th>Кому</th><th>Вопросов</th><th>Время</th><th>Доступ</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+        {% for t in tests %}
+          <tr>
+            <td data-label="Название"><a href="{{ url_for('teacher.test_detail', test_id=t.id) }}"><strong>{{ t.title }}</strong></a></td>
+            <td data-label="Предмет">{{ subject_badge(t) }}</td>
+            <td data-label="Кому">{{ t.audience_label }}</td>
+            <td data-label="Вопросов">{{ t.questions|length }}</td>
+            <td data-label="Время">{{ (t.time_limit ~ ' мин') if t.time_limit else '—' }}</td>
+            <td data-label="Доступ" class="small">
+              {% if t.opens_at %}с {{ t.opens_at|dt }}<br>{% endif %}
+              {% if t.closes_at %}до {{ t.closes_at|dt }}{% endif %}
+              {% if not t.opens_at and not t.closes_at %}всегда{% endif %}
+            </td>
+            <td data-label="Статус">
+              {% if not t.is_published %}<span class="badge">Скрыт</span>
+              {% elif t.is_open(now) %}<span class="badge badge-ok">Открыт</span>
+              {% else %}<span class="badge badge-warn">Закрыт по датам</span>{% endif %}
+            </td>
+            <td><div class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.test_stats', test_id=t.id) }}">Статистика</a>
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.results', test_id=t.id) }}">Результаты</a>
+              {{ post_button(url_for('teacher.test_toggle', test_id=t.id),
+                             'Скрыть' if t.is_published else 'Показать', 'btn btn-ghost btn-sm') }}
+              {{ post_button(url_for('teacher.test_delete', test_id=t.id), 'Удалить', 'btn btn-danger btn-sm',
+                             confirm='Удалить тест «' ~ t.title ~ '» навсегда? Вместе с ним удалятся все результаты учеников ('
+                                     ~ t.attempts|length ~ ' попыток). Чтобы просто убрать тест от учеников, нажмите «Скрыть».') }}
+            </div></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty glass"><p>Тестов пока нет. Создайте первый!</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "macros.html" import subject_badge, grade_badge, percent_bar with context %}
+{% block title %}Мои тесты{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет ученика · {{ current_user.school_class }}</p>
+    <h1>Привет, {{ current_user.nickname }}!</h1>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('student.history') }}">История попыток</a>
+</div>
+
+<h2 class="h-section">Доступные тесты</h2>
+{% if cards %}
+  <div class="test-grid">
+    {% for c in cards %}
+      {% set t = c.test %}
+      <article class="test-card glass">
+        <div class="test-card-top">
+          {{ subject_badge(t) }}
+          {% if t.time_limit %}<span class="chip">⏱ {{ t.time_limit }} мин</span>{% endif %}
+        </div>
+        <h3>{{ t.title }}</h3>
+        <ul class="meta-list">
+          <li>Вопросов: {{ t.questions|length }}</li>
+          <li>Попытки: {{ c.used }}{% if t.max_attempts %} из {{ t.max_attempts }}{% else %} (без ограничений){% endif %}</li>
+          {% if t.closes_at %}<li>Закроется: {{ t.closes_at|dt }}</li>{% endif %}
+        </ul>
+        {% if c.best %}
+          <div class="best-result">
+            <span class="muted small">Лучший результат</span>
+            <div class="best-row">{{ percent_bar(c.best.percent) }} <strong>{{ c.best.percent|num }}%</strong> {{ grade_badge(c.best.percent) }}</div>
+          </div>
+        {% endif %}
+        <div class="test-card-actions">
+          {% if c.active %}
+            <a class="btn btn-accent btn-block" href="{{ url_for('student.take', attempt_id=c.active.id) }}">Продолжить</a>
+          {% elif c.left == 0 %}
+            <span class="btn btn-disabled btn-block">Попытки закончились</span>
+          {% else %}
+            <a class="btn btn-glow btn-block" href="{{ url_for('student.test_intro', test_id=t.id) }}">Открыть тест</a>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty glass">
+    <p>Сейчас нет открытых тестов для вашего класса. Загляните позже!</p>
+  </div>
+{% endif %}
+
+{% if recent %}
+  <h2 class="h-section">Последние результаты</h2>
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead><tr><th>Тест</th><th>Балл</th><th>%</th><th>Оценка</th><th>Дата</th><th></th></tr></thead>
+      <tbody>
+        {% for a in recent %}
+          <tr>
+            <td data-label="Тест">{{ a.test.title }}</td>
+            <td data-label="Балл">{{ a.score|num }} / {{ a.max_score|num }}</td>
+            <td data-label="%">{{ a.percent|num }}%</td>
+            <td data-label="Оценка">{{ grade_badge(a.percent) }}</td>
+            <td data-label="Дата">{{ a.started_at|dt }}</td>
+            <td><a href="{{ url_for('student.result', attempt_id=a.id) }}">Подробнее</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

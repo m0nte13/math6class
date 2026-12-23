@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "macros.html" import subject_badge with context %}
+{% block title %}Статистика: {{ test.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.tests') }}">Тесты</a> / <a href="{{ url_for('teacher.test_detail', test_id=test.id) }}">{{ test.title }}</a></p>
+    <h1>Статистика теста</h1>
+  </div>
+  <div class="tabs">
+    <a href="{{ url_for('teacher.test_stats', test_id=test.id) }}" class="{{ 'active' if not best_only }}">Все попытки</a>
+    <a href="{{ url_for('teacher.test_stats', test_id=test.id, best=1) }}" class="{{ 'active' if best_only }}">Лучшая у каждого</a>
+  </div>
+</div>
+
+{% if summary %}
+  <div class="stat-grid">
+    <div class="stat glass"><span class="stat-value">{{ summary.avg_percent|num }}%</span><span class="stat-label">средний результат</span></div>
+    <div class="stat glass"><span class="stat-value">{{ summary.avg_score|round(1)|num }} / {{ test.max_score|num }}</span><span class="stat-label">средний балл</span></div>
+    <div class="stat glass"><span class="stat-value">{{ summary.count }}</span><span class="stat-label">попыток · {{ summary.students }} учеников</span></div>
+    <div class="stat glass"><span class="stat-value">{{ summary.avg_duration|duration }}</span><span class="stat-label">среднее время</span></div>
+    <div class="stat glass"><span class="stat-value">{{ summary.min_percent|num }}–{{ summary.max_percent|num }}%</span><span class="stat-label">мин. и макс.</span></div>
+    <div class="stat glass"><span class="stat-value">{{ summary.avg_tabs|num }}</span><span class="stat-label">уходов со вкладки в среднем</span></div>
+  </div>
+
+  <div class="grid-2 align-start">
+    <section class="glass card">
+      <h2 class="h-card">Распределение оценок</h2>
+      <div class="grade-chart">
+        {% for grade in [5, 4, 3, 2] %}
+          {% set count = grades[grade] %}
+          {% set share = (count / total * 100) if total else 0 %}
+          <div class="grade-row">
+            <span class="grade grade-{{ grade }}">{{ grade }}</span>
+            <div class="grade-bar"><span class="grade-fill grade-{{ grade }}" style="width: {{ share }}%"></span></div>
+            <span class="grade-count">{{ count }} <span class="muted small">({{ share|round(0)|int }}%)</span></span>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="hint">Шкала: «5» от 85%, «4» от 65%, «3» от 45%. Пороги меняются в <code>config.py</code>.</p>
+    </section>
+
+    <section class="glass card">
+      <h2 class="h-card">Самые трудные вопросы</h2>
+      <ol class="hard-list">
+        {% for item in (questions|sort(attribute='error_percent', reverse=true))[:5] %}
+          {# Обрезаем через CSS, а не truncate: иначе можно разрезать формулу LaTeX #}
+          <li><a href="#qs{{ item.question.id }}" class="clamp-2">{{ item.question.text }}</a> <strong>{{ item.error_percent|num }}%</strong> ошибок</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <h2 class="h-section">Ошибки по вопросам</h2>
+  {% for item in questions %}
+    {% set q = item.question %}
+    <section class="question glass" id="qs{{ q.id }}">
+      <header class="q-head">
+        <span class="q-num">{{ loop.index }}. {{ q.type_label }}</span>
+        <span class="chip {{ 'chip-bad' if item.error_percent >= 50 else 'chip-ok' }}">ошибок {{ item.error_percent|num }}%</span>
+      </header>
+      <div class="q-text math">{{ q.text }}</div>
+      <div class="err-bar" title="Доля ошибок"><span style="width: {{ item.error_percent }}%"></span></div>
+      <p class="muted small">Верно: {{ item.correct }} из {{ total }} · без ответа: {{ item.skipped }}</p>
+      {% if q.has_options %}
+        <ul class="option-stats">
+          {% for o in q.options %}
+            {% set n = item.option_counts.get(o.id, 0) %}
+            <li class="{{ 'is-correct' if o.is_correct }}">
+              <span class="math">{{ o.text }}</span>
+              <div class="opt-bar"><span style="width: {{ (n / total * 100) if total else 0 }}%"></span></div>
+              <span class="small">{{ n }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="correct-line"><span class="muted small">Правильный ответ:</span> {{ describe_correct(q) }}</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+{% else %}
+  <div class="empty glass"><p>Пока нет сданных попыток по этому тесту.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import subject_badge, post_button, question_image with context %}
+{% block title %}{{ test.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.tests') }}">Тесты</a> / {{ subject_badge(test) }}</p>
+    <h1 class="math">{{ test.title }}</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('teacher.test_edit', test_id=test.id) }}">Настройки</a>
+    <a class="btn btn-ghost" href="{{ url_for('teacher.test_stats', test_id=test.id) }}">Статистика</a>
+    <a class="btn btn-ghost" href="{{ url_for('teacher.results', test_id=test.id) }}">Результаты</a>
+    {{ post_button(url_for('teacher.test_toggle', test_id=test.id), 'Скрыть от учеников' if test.is_published else 'Опубликовать', 'btn btn-accent') }}
+    {{ post_button(url_for('teacher.test_delete', test_id=test.id), 'Удалить', 'btn btn-danger',
+                   confirm='Удалить тест «' ~ test.title ~ '» навсегда? Вместе с ним удалятся все результаты учеников ('
+                           ~ test.attempts|length ~ ' попыток). Чтобы просто убрать тест от учеников, нажмите «Скрыть от учеников».') }}
+  </div>
+</div>
+
+<div class="info-strip glass">
+  <span><b>Кому:</b> {{ test.audience_label }}</span>
+  <span><b>Время:</b> {{ (test.time_limit ~ ' мин') if test.time_limit else 'без ограничения' }}</span>
+  <span><b>Попытки:</b> {{ test.max_attempts or '∞' }}</span>
+  <span><b>Открыт:</b> {{ test.opens_at|dt if test.opens_at else 'сразу' }} — {{ test.closes_at|dt if test.closes_at else 'бессрочно' }}</span>
+  <span><b>Баллов:</b> {{ test.max_score|num }}</span>
+  <span>
+    {% if not test.is_published %}<span class="badge">Скрыт от учеников</span>
+    {% elif test.is_open(now) %}<span class="badge badge-ok">Открыт ученикам</span>
+    {% else %}<span class="badge badge-warn">Закрыт по датам</span>{% endif %}
+  </span>
+</div>
+
+<div class="page-head small-head">
+  <h2 class="h-section">Вопросы ({{ test.questions|length }})</h2>
+  <a class="btn btn-glow" href="{{ url_for('teacher.question_new', test_id=test.id) }}">+ Добавить вопрос</a>
+</div>
+
+{% for q in test.questions %}
+  <section class="question glass" id="q{{ q.id }}">
+    <header class="q-head">
+      <span class="q-num">{{ loop.index }}. {{ q.type_label }}</span>
+      <span class="chip">{{ q.points|num }} балл.</span>
+      <div class="q-tools">
+        {% if not loop.first %}{{ post_button(url_for('teacher.question_move', question_id=q.id, direction='up'), '↑', 'btn btn-ghost btn-icon') }}{% endif %}
+        {% if not loop.last %}{{ post_button(url_for('teacher.question_move', question_id=q.id, direction='down'), '↓', 'btn btn-ghost btn-icon') }}{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.question_edit', question_id=q.id) }}">Изменить</a>
+        {{ post_button(url_for('teacher.question_delete', question_id=q.id), 'Удалить', 'btn btn-danger btn-sm', confirm='Удалить вопрос? Ответы учеников на него тоже удалятся.') }}
+      </div>
+    </header>
+    <div class="q-text math">{{ q.text }}</div>
+    {{ question_image(q) }}
+    {% if q.has_options %}
+      <ul class="option-list">
+        {% for o in q.options %}
+          <li class="{{ 'is-correct' if o.is_correct }}"><span class="math">{{ o.text }}</span>{% if o.is_correct %} <span class="badge badge-ok">верно</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="correct-line"><span class="muted small">Правильный ответ:</span> <strong>{{ describe_correct(q) }}</strong></p>
+    {% endif %}
+  </section>
+{% else %}
+  <div class="empty glass"><p>В тесте пока нет вопросов.</p></div>
+{% endfor %}
+
+<div class="danger-zone glass">
+  <div>
+    <strong>Удалить тест</strong>
+    <p class="muted small">Будут удалены все вопросы и результаты ({{ test.attempts|length }} попыток).</p>
+  </div>
+  {{ post_button(url_for('teacher.test_delete', test_id=test.id), 'Удалить тест', 'btn btn-danger', confirm='Удалить тест «' ~ test.title ~ '» вместе со всеми результатами?') }}
+</div>
+{% endblock %}

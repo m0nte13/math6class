@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import pager with context %}
+{% block title %}Журнал входов{% endblock %}
+{% block content %}
+{% set a_ = request.args %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет учителя</p>
+    <h1>Журнал входов</h1>
+  </div>
+</div>
+
+<form method="get" class="filters glass">
+  <label>Никнейм <input type="search" name="nickname" value="{{ a_.get('nickname', '') }}" placeholder="поиск"></label>
+  <label>Результат
+    <select name="result">
+      <option value="">Все</option>
+      <option value="ok" {{ 'selected' if a_.get('result') == 'ok' }}>Успешные</option>
+      <option value="fail" {{ 'selected' if a_.get('result') == 'fail' }}>Неудачные</option>
+    </select>
+  </label>
+  <div class="filters-actions">
+    <button class="btn btn-glow btn-sm" type="submit">Показать</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.logins') }}">Сбросить</a>
+  </div>
+</form>
+
+{% if pagination.items %}
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead><tr><th>Дата и время</th><th>Никнейм</th><th>Роль</th><th>Результат</th></tr></thead>
+      <tbody>
+        {% for l in pagination.items %}
+          <tr>
+            <td data-label="Дата и время">{{ l.created_at|dt('%d.%m.%Y %H:%M:%S') }}</td>
+            <td data-label="Никнейм">
+              {% if l.user and l.user.is_student %}<a href="{{ url_for('teacher.student_detail', user_id=l.user_id) }}">{{ l.nickname }}</a>{% else %}{{ l.nickname }}{% endif %}
+            </td>
+            <td data-label="Роль">{% if l.user %}{{ 'учитель' if l.user.is_teacher else 'ученик' }}{% else %}<span class="muted">неизвестен</span>{% endif %}</td>
+            <td data-label="Результат">{% if l.success %}<span class="badge badge-ok">успех</span>{% else %}<span class="badge badge-bad">неудача</span>{% endif %}</td>          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(pagination) }}
+{% else %}
+  <div class="empty glass"><p>Записей нет.</p></div>
+{% endif %}
+{% endblock %}

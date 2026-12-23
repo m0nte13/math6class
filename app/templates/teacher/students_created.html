@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Ученики созданы{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.students') }}">Ученики</a> / добавление</p>
+    <h1>Созданы аккаунты: {{ created|length }}</h1>
+  </div>
+  <div class="head-actions">
+    <button type="button" class="btn btn-glow" id="print-credentials">Распечатать</button>
+    <button type="button" class="btn btn-ghost" id="copy-credentials">Скопировать</button>
+  </div>
+</div>
+
+<div class="flash flash-warning no-print" role="note">
+  <span>Сохраните или распечатайте таблицу сейчас: после ухода со страницы пароли больше не будут показаны,
+    а имена учеников на сайте не хранятся — только здесь видно, чей какой код.</span>
+</div>
+
+<div class="glass table-wrap print-sheet">
+  <p class="print-only">Вход на сайт: <strong>{{ url_for('auth.login', _external=True) }}</strong></p>
+  <table class="table credentials">
+    {% set with_names = created|selectattr(2)|list %}
+    <thead><tr>{% if with_names %}<th>Ученик</th>{% endif %}<th>Логин</th><th>Класс</th><th>Пароль</th></tr></thead>
+    <tbody>
+      {% for student, password, full_name in created %}
+        <tr>
+          {% if with_names %}<td data-label="Ученик">{{ full_name or student.nickname }}</td>{% endif %}
+          <td data-label="Логин"><strong>{{ student.nickname }}</strong></td>
+          <td data-label="Класс">{{ student.school_class }}</td>
+          <td data-label="Пароль"><code class="password">{{ password }}</code></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="muted small no-print">Перед тестами ученики указывают фамилию, имя и класс.</p>
+
+<div class="form-actions no-print">
+  <a class="btn btn-accent" href="{{ url_for('teacher.student_new') }}">Добавить ещё</a>
+  <a class="btn btn-ghost" href="{{ url_for('teacher.students') }}">К списку учеников</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/credentials.js') }}" defer></script>
+{% endblock %}

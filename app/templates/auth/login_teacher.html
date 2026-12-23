@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}Вход для учителя{% endblock %}
+{% block content %}
+<section class="center-card">
+  <form method="post" class="glass glass-strong card auth-card" novalidate>
+    {{ form.hidden_tag() }}
+    <h1>Вход для учителя</h1>
+    {{ field(form.password, autocomplete='current-password', autofocus=true) }}
+    <button class="btn btn-glow btn-block" type="submit">Войти</button>
+    <p class="auth-switch"><a href="{{ url_for('main.index') }}">Я ученик</a></p>
+  </form>
+</section>
+{% endblock %}

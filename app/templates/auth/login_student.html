@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import field with context %}
+{% block content %}
+<section class="center-card">
+  <form method="post" class="glass glass-strong card auth-card">
+    {{ form.hidden_tag() }}
+    <p class="muted">Введите фамилию и имя русскими буквами. Укажите класс, например 6Б.</p>
+    {{ field(form.surname, autocomplete='off', autofocus=true) }}
+    {{ field(form.first_name, autocomplete='off') }}
+    {{ field(form.school_class, autocomplete='off', placeholder='6Б') }}
+    <button class="btn btn-glow btn-block" type="submit">Перейти к тестам</button>
+  </form>
+</section>
+{% endblock %}

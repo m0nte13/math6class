@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import grade_badge, subject_badge with context %}
+{% block title %}Кабинет учителя{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет учителя</p>
+    <h1>Добрый день, {{ current_user.nickname }}!</h1>
+  </div>
+  <a class="btn btn-glow" href="{{ url_for('teacher.test_new') }}">+ Новый тест</a>
+</div>
+
+<div class="stat-grid">
+  <a class="stat glass" href="{{ url_for('teacher.tests') }}"><span class="stat-value">{{ stats.tests }}</span><span class="stat-label">тестов, опубликовано {{ stats.published }}</span></a>
+  <a class="stat glass" href="{{ url_for('teacher.students') }}"><span class="stat-value">{{ stats.students }}</span><span class="stat-label">учеников</span></a>
+  <a class="stat glass" href="{{ url_for('teacher.results') }}"><span class="stat-value">{{ stats.attempts_day }}</span><span class="stat-label">попыток за сутки</span></a>
+  <a class="stat glass" href="{{ url_for('teacher.results', status='in_progress') }}"><span class="stat-value">{{ stats.in_progress }}</span><span class="stat-label">проходят сейчас</span></a>
+</div>
+
+<h2 class="h-section">Последние сданные тесты</h2>
+{% if recent %}
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead><tr><th>Ученик</th><th>Класс</th><th>Тест</th><th>Результат</th><th>Оценка</th><th>Сдан</th><th></th></tr></thead>
+      <tbody>
+        {% for a in recent %}
+          <tr>
+            <td data-label="Ученик"><a href="{{ url_for('teacher.student_detail', user_id=a.user_id) }}">{{ a.user.nickname }}</a></td>
+            <td data-label="Класс">{{ a.user.school_class }}</td>
+            <td data-label="Тест"><span class="cell-title">{{ subject_badge(a.test) }} {{ a.test.title }}</span></td>
+            <td data-label="Результат">{{ a.score|num }}/{{ a.max_score|num }} · {{ a.percent|num }}%</td>
+            <td data-label="Оценка">{{ grade_badge(a.percent) }}</td>
+            <td data-label="Сдан">{{ a.finished_at|dt }}</td>
+            <td><a href="{{ url_for('teacher.attempt_detail', attempt_id=a.id) }}">Разбор</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty glass"><p>Пока никто не сдавал тесты. Создайте тест или выполните <code>flask seed-demo</code>.</p></div>
+{% endif %}
+{% endblock %}

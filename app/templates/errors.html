@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="center-card">
+  <div class="glass card error-card">
+    <div class="error-code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ text }}</p>
+    <a class="btn btn-glow" href="{{ url_for('main.index') }}">На главную</a>
+  </div>
+</section>
+{% endblock %}

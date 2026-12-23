@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import subject_badge, grade_badge, status_badge, percent_bar with context %}
+{% block title %}История попыток{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Кабинет ученика</p>
+    <h1>История попыток</h1>
+  </div>
+  {% if avg is not none %}
+    <div class="stat-pill glass"><span class="muted small">Средний результат</span><strong>{{ avg|num }}%</strong></div>
+  {% endif %}
+</div>
+
+{% if attempts %}
+  <div class="glass table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Тест</th><th>Предмет</th><th>Результат</th><th>Оценка</th><th>Время</th><th>Дата</th><th>Статус</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in attempts %}
+          <tr>
+            <td data-label="Тест">{{ a.test.title }}</td>
+            <td data-label="Предмет">{{ subject_badge(a.test) }}</td>
+            <td data-label="Результат">
+              {% if a.is_finished %}
+                <div class="cell-progress">{{ percent_bar(a.percent) }} <span>{{ a.score|num }}/{{ a.max_score|num }} · {{ a.percent|num }}%</span></div>
+              {% else %}—{% endif %}
+            </td>
+            <td data-label="Оценка">{% if a.is_finished %}{{ grade_badge(a.percent) }}{% else %}—{% endif %}</td>
+            <td data-label="Время">{{ a.duration_seconds|duration }}</td>
+            <td data-label="Дата">{{ a.started_at|dt }}</td>
+            <td data-label="Статус">{{ status_badge(a) }}</td>
+            <td>
+              {% if a.is_finished %}
+                <a href="{{ url_for('student.result', attempt_id=a.id) }}">Открыть</a>
+              {% else %}
+                <a href="{{ url_for('student.take', attempt_id=a.id) }}">Продолжить</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty glass"><p>Вы ещё не проходили тесты.</p></div>
+{% endif %}
+{% endblock %}

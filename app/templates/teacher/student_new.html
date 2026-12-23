@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}Добавить учеников{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.students') }}">Ученики</a> / добавление</p>
+    <h1>Добавить учеников</h1>
+  </div>
+</div>
+
+<div class="grid-2 align-start">
+  <form method="post" class="glass card" novalidate>
+    {{ single.hidden_tag() }}
+    <input type="hidden" name="mode" value="single">
+    <h2 class="h-card">Один ученик</h2>
+    {{ field(single.nickname, placeholder='например, Петров Иван', lang='ru') }}
+    {{ field(single.school_class, placeholder='например, 6В') }}
+    {{ field(single.password, placeholder='придумать автоматически', autocomplete='off') }}
+    {{ field(single.group_id) }}
+    <button class="btn btn-glow" type="submit">Создать ученика</button>
+  </form>
+
+  <form method="post" class="glass card" novalidate>
+    {{ bulk.hidden_tag() }}
+    <input type="hidden" name="mode" value="bulk">
+    <h2 class="h-card">Весь класс списком</h2>
+    {{ field(bulk.school_class, placeholder='например, 6В') }}
+    {{ field(bulk.nicknames, rows=10, placeholder='Петров Иван\nСидорова Мария\nКузнецов Артём', lang='ru') }}
+    {{ field(bulk.login_mode) }}
+    {{ field(bulk.group_id) }}
+    <button class="btn btn-glow" type="submit">Создать всех</button>
+  </form>
+</div>
+
+<p class="hint">После создания откроется список с никнеймами и паролями. Его можно распечатать и раздать ученикам.
+  Пароли показываются только один раз, но их всегда можно сбросить в карточке ученика.</p>
+{% endblock %}

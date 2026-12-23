@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, question_image with context %}
+{% block title %}{{ 'Изменить вопрос' if question else 'Новый вопрос' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.tests') }}">Тесты</a> / <a href="{{ url_for('teacher.test_detail', test_id=test.id) }}">{{ test.title }}</a></p>
+    <h1>{{ 'Изменить вопрос' if question else 'Новый вопрос' }}</h1>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="glass card form-card" id="question-form" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="grid-2">
+    {{ field(form.type) }}
+    {{ field(form.points, step='0.5', min=0) }}
+  </div>
+
+  <div class="grid-2 align-start">
+    <div>
+      {{ field(form.text, rows=6) }}
+    </div>
+    <div class="field">
+      <span class="label">Предпросмотр</span>
+      <div class="preview glass" id="text-preview" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="field">
+    {% if question and question.image_filename %}
+      {{ question_image(question) }}
+      {{ field(form.remove_image) }}
+    {% endif %}
+    {{ field(form.image, accept='image/png,image/jpeg,image/gif,image/webp') }}
+  </div>
+
+  {# Варианты ответа: для типов «один вариант» и «несколько вариантов» #}
+  <fieldset class="type-section" data-types="single multiple">
+    <legend>Варианты ответа</legend>
+    <p class="hint">Отметьте правильные варианты. Можно использовать LaTeX: <code>$\frac{1}{2}$</code></p>
+    <div id="options">
+      {% for row in rows %}
+        <div class="option-row">
+          <input type="hidden" name="option_id" value="{{ row.id }}">
+          <label class="check" title="Правильный ответ">
+            <input type="checkbox" name="option_correct" value="{{ loop.index0 }}" {{ 'checked' if row.correct }}>
+            <span class="sr-only">Правильный</span>
+          </label>
+          <input type="text" name="option_text" value="{{ row.text }}" placeholder="Вариант {{ loop.index }}" maxlength="1000">
+          <button type="button" class="btn btn-ghost btn-icon remove-option" aria-label="Удалить вариант">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" id="add-option">+ Вариант</button>
+  </fieldset>
+
+  <fieldset class="type-section" data-types="numeric">
+    <legend>Числовой ответ</legend>
+    <div class="grid-3">
+      {{ field(form.numeric_answer, placeholder='например, 9,81', inputmode='decimal') }}
+      {{ field(form.tolerance, placeholder='0', inputmode='decimal') }}
+      {{ field(form.tolerance_type) }}
+    </div>
+    <small class="hint">Пример: ответ 20, погрешность 0,5 абсолютная — засчитается от 19,5 до 20,5. Погрешность 2% от 0,225 — от 0,2205 до 0,2295.</small>
+  </fieldset>
+
+  <fieldset class="type-section" data-types="text">
+    <legend>Текстовый ответ</legend>
+    {{ field(form.text_answers, rows=3, placeholder='ньютон\nН') }}
+  </fieldset>
+
+  <template id="option-template">
+    <div class="option-row">
+      <input type="hidden" name="option_id" value="">
+      <label class="check" title="Правильный ответ">
+        <input type="checkbox" name="option_correct" value="">
+        <span class="sr-only">Правильный</span>
+      </label>
+      <input type="text" name="option_text" value="" placeholder="Новый вариант" maxlength="1000">
+      <button type="button" class="btn btn-ghost btn-icon remove-option" aria-label="Удалить вариант">&times;</button>
+    </div>
+  </template>
+
+  <div class="form-actions">
+    <button class="btn btn-glow" type="submit">Сохранить вопрос</button>
+    {% if not question %}
+      <button class="btn btn-accent" type="submit" name="add_another" value="1">Сохранить и добавить ещё</button>
+    {% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('teacher.test_detail', test_id=test.id) }}">Отмена</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/question_form.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "macros.html" import grade_badge, status_badge, post_button, question_image with context %}
+{% block title %}Разбор попытки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.results') }}">Результаты</a> / разбор попытки</p>
+    <h1 class="math">{{ attempt.test.title }}</h1>
+  </div>
+  <div class="head-actions">
+    {{ post_button(url_for('teacher.attempt_delete', attempt_id=attempt.id), 'Аннулировать попытку', 'btn btn-danger', confirm='Удалить эту попытку? Ученик сможет пройти тест заново.') }}
+  </div>
+</div>
+
+<div class="info-strip glass">
+  <span><b>Ученик:</b> <a href="{{ url_for('teacher.student_detail', user_id=attempt.user_id) }}">{{ attempt.user.nickname }}</a> ({{ attempt.user.school_class }})</span>
+  <span><b>Балл:</b> {{ attempt.score|num }} / {{ attempt.max_score|num }} · {{ attempt.percent|num }}%</span>
+  {% if attempt.is_finished %}<span><b>Оценка:</b> {{ grade_badge(attempt.percent) }}</span>{% endif %}
+  <span><b>Начало:</b> {{ attempt.started_at|dt('%d.%m.%Y %H:%M:%S') }}</span>
+  <span><b>Время:</b> {{ attempt.duration_seconds|duration }}</span>
+  <span><b>Уходы со вкладки:</b> <span class="tabs-count {{ 'warn' if attempt.tab_switches >= 3 }}">{{ attempt.tab_switches }}</span></span>
+  <span>{{ status_badge(attempt) }}</span>
+</div>
+
+{% for r in rows %}
+  {% set q = r.question %}
+  <section class="question glass review {{ 'is-correct' if r.correct else 'is-wrong' }}">
+    <header class="q-head">
+      <span class="q-num">Вопрос {{ loop.index }} · {{ q.type_label }}</span>
+      <span class="chip {{ 'chip-ok' if r.correct else 'chip-bad' }}">{{ r.points|num }} / {{ q.points|num }}</span>
+    </header>
+    <div class="q-text math">{{ q.text }}</div>
+    {{ question_image(q) }}
+    {% if q.has_options %}
+      <ul class="option-list">
+        {% for o in r.options %}
+          <li class="{{ 'is-correct' if o.is_correct }} {{ 'is-chosen' if o.id in r.chosen }}">
+            <span class="math">{{ o.text }}</span>
+            {% if o.id in r.chosen %}<span class="badge {{ 'badge-ok' if o.is_correct else 'badge-bad' }}">выбрал ученик</span>{% endif %}
+            {% if o.is_correct %}<span class="badge badge-ok">верно</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="review-grid">
+        <div><span class="muted small">Ответ ученика</span><div>{{ describe_answer(q, r.value) }}</div></div>
+        <div><span class="muted small">Правильный ответ</span><div>{{ describe_correct(q) }}</div></div>
+      </div>
+    {% endif %}
+  </section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,28 @@
+# Служба systemd: запускает сайт при загрузке сервера и перезапускает после сбоя.
+# install.sh подставляет путь к сайту и копирует файл в /etc/systemd/system/.
+[Unit]
+Description=Сайт учителя физики и математики (Flask + gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=mathsite
+Group=mathsite
+WorkingDirectory=__APP_DIR__
+# Один процесс с 8 потоками: этого хватает на несколько классов,
+# а счётчики ограничения запросов остаются точными
+# Журнал доступа (с IP-адресами) не ведём; ошибки по-прежнему пишутся в journalctl
+ExecStart=__APP_DIR__/.venv/bin/gunicorn --workers 1 --threads 8 --timeout 60 --bind 127.0.0.1:8000 wsgi:app
+Restart=always
+RestartSec=3
+
+# Даже если сайт взломают, процесс не сможет менять систему:
+# писать можно только в базу и папку загрузок
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=__APP_DIR__/instance __APP_DIR__/app/static/uploads
+
+[Install]
+WantedBy=multi-user.target

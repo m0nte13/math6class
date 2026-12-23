@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}{{ 'Настройки теста' if test else 'Новый тест' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('teacher.tests') }}">Тесты</a>{% if test %} / <a href="{{ url_for('teacher.test_detail', test_id=test.id) }}">{{ test.title }}</a>{% endif %}</p>
+    <h1>{{ 'Настройки теста' if test else 'Новый тест' }}</h1>
+  </div>
+</div>
+
+<form method="post" class="glass card form-card" novalidate>
+  {{ form.hidden_tag() }}
+  <fieldset>
+    <legend>Основное</legend>
+    {{ field(form.title) }}
+    <div class="grid-2">
+      {{ field(form.subject) }}
+      {{ field(form.time_limit, placeholder='без ограничения', min=1) }}
+    </div>
+    {{ field(form.description, rows=3) }}
+  </fieldset>
+
+  <fieldset>
+    <legend>Кому назначен</legend>
+    <div class="grid-2">
+      {{ field(form.target_class, placeholder='например, 9 или 9А') }}
+      {{ field(form.group_id) }}
+    </div>
+    <small class="hint">Тест увидят ученики указанного класса <em>или</em> группы. Если не указать ни то, ни другое — все ученики.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Доступ и попытки</legend>
+    <div class="grid-3">
+      {{ field(form.opens_at) }}
+      {{ field(form.closes_at) }}
+      {{ field(form.max_attempts, min=0) }}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Параметры</legend>
+    <div class="checks">
+      {{ field(form.shuffle_questions) }}
+      {{ field(form.shuffle_options) }}
+      {{ field(form.show_answers) }}
+      {{ field(form.is_published) }}
+    </div>
+  </fieldset>
+
+  <div class="form-actions">
+    <button class="btn btn-glow" type="submit">{{ 'Сохранить' if test else 'Создать и добавить вопросы' }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('teacher.test_detail', test_id=test.id) if test else url_for('teacher.tests') }}">Отмена</a>
+  </div>
+</form>
+{% endblock %}
